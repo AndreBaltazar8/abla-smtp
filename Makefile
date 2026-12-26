@@ -6,6 +6,7 @@ BUILD_DIR := $(PROJECT_DIR)/build
 .PHONY: test tls live clean
 
 test:
+	bash tests/package.sh $(COMPILER)
 	mkdir -p $(BUILD_DIR)
 	cd $(ABLAC_DIR) && $(COMPILER) build $(PROJECT_DIR)/tests/smtp_test.ab -o $(BUILD_DIR)/smtp_test --fast --no-cache
 	$(BUILD_DIR)/smtp_test

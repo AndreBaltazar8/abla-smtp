@@ -1,0 +1,11 @@
+// The package entry must expose SMTP and MIME as well as IMAP.
+import github("AndreBaltazar8/abla-smtp")
+
+fun submit(config: SmtpConfig, message: SmtpMessage): SmtpSendResult =
+    smtpSend(config, message)
+
+fun main: int {
+    val message = SmtpMessage("a@example.org", "a@example.org", "", "b@example.org", "",
+        "Example", "Hello", "", "Mon, 14 Dec 2026 10:00:00 +0000", "<1@example.org>", "", "", "")
+    if (mimeParse(smtpRenderMessage(message)).subject == "Example") 0 else 1
+}

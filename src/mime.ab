@@ -37,11 +37,11 @@ class MimeMessage(
     val attachments: array<MimeAttachment>
 )
 
-class MimeContentType(val mediaType: string, val parameters: array<MimeHeader>)
+private class MimeContentType(val mediaType: string, val parameters: array<MimeHeader>)
 
-class MimeText(val text: string, val fromHtml: bool)
+private class MimeText(val text: string, val fromHtml: bool)
 
-class MimeCollector(
+private class MimeCollector(
     val attachments: array<MimeAttachment>,
     var parts: int,
     val withContent: bool = false,
@@ -50,16 +50,16 @@ class MimeCollector(
     var total: int = 0
 )
 
-val mimeMaximumDepth = 8
-val mimeMaximumParts = 256
-val mimeMaximumHeaders = 256
-val mimeMaximumHeaderValue = 65536
-val mimeMaximumText = 1048576
+private val mimeMaximumDepth = 8
+private val mimeMaximumParts = 256
+private val mimeMaximumHeaders = 256
+private val mimeMaximumHeaderValue = 65536
+private val mimeMaximumText = 1048576
 
-fun mimeWhitespace(value: int): bool =
+private fun mimeWhitespace(value: int): bool =
     value == 32 || value == 9 || value == 13 || value == 10
 
-fun mimeHexValue(value: int): int =
+private fun mimeHexValue(value: int): int =
     if (value >= 48 && value <= 57) value - 48
     else if (value >= 65 && value <= 70) value - 55
     else if (value >= 97 && value <= 102) value - 87
@@ -73,11 +73,11 @@ fun mimeTrim(value: string): string {
     value.slice(begin, end)
 }
 
-fun mimeLower(value: string): string = value.lowercase()
+private fun mimeLower(value: string): string = value.lowercase()
 
 // Windows-1252 code points for 0x80..0x9F; mail labelled ISO-8859-1 is
 // usually Windows-1252 in practice, as browsers also assume.
-fun mimeWindows1252(byte: int): int {
+private fun mimeWindows1252(byte: int): int {
     val table = [
         8364, 129, 8218, 402, 8222, 8230, 8224, 8225,
         710, 8240, 352, 8249, 338, 141, 381, 143,
@@ -87,7 +87,7 @@ fun mimeWindows1252(byte: int): int {
     if (byte >= 128 && byte < 160) table[byte - 128] else byte
 }
 
-fun mimeAscii(value: string): bool {
+private fun mimeAscii(value: string): bool {
     var index = 0
     while (index < value.size) {
         if (value[index] >= 128) return false
@@ -96,7 +96,7 @@ fun mimeAscii(value: string): bool {
     true
 }
 
-fun mimeLatin1ToUtf8(value: string): string {
+private fun mimeLatin1ToUtf8(value: string): string {
     if (mimeAscii(value)) return value
     val buffer = byteBuffer()
     var index = 0
@@ -109,7 +109,7 @@ fun mimeLatin1ToUtf8(value: string): string {
     buffer.toText()
 }
 
-fun mimeLatin1Charset(charset: string): bool =
+private fun mimeLatin1Charset(charset: string): bool =
     charset == "iso-8859-1" || charset == "iso8859-1" || charset == "latin1" ||
     charset == "latin-1" || charset == "l1" || charset == "iso_8859-1" ||
     charset == "windows-1252" || charset == "cp1252" || charset == "iso-8859-15"
@@ -161,7 +161,7 @@ fun mimeQuotedPrintableDecode(value: string, header: bool = false): string {
     buffer.toText()
 }
 
-fun mimeBase64Character(value: int): bool =
+private fun mimeBase64Character(value: int): bool =
     (value >= 65 && value <= 90) || (value >= 97 && value <= 122) ||
     (value >= 48 && value <= 57) || value == 43 || value == 47
 
@@ -185,7 +185,7 @@ fun mimeBase64Decode(value: string): string {
     base64Decode(buffer.toText())
 }
 
-fun mimeBase64DecodedSize(value: string): int {
+private fun mimeBase64DecodedSize(value: string): int {
     var count = 0
     var index = 0
     while (index < value.size && value[index] != 61) {
@@ -238,7 +238,7 @@ fun mimeDecodeHeader(value: string): string {
 
 // The offset where the header block ends and the body begins within
 // [begin, end). The body begins after the first empty line.
-fun mimeBodyBegin(raw: string, begin: int, end: int): int {
+private fun mimeBodyBegin(raw: string, begin: int, end: int): int {
     if (begin < end && raw[begin] == 10) return begin + 1
     if (begin + 1 < end && raw[begin] == 13 && raw[begin + 1] == 10) return begin + 2
     val crlf = textFindSequence(raw, "\r\n\r\n", begin, end)
@@ -296,7 +296,7 @@ fun mimeHeader(headers: array<MimeHeader>, name: string): string =
 
 // `type/subtype; name=value; name="quoted value"` with the type lowercased
 // and parameter names lowercased.
-fun mimeParseContentType(value: string): MimeContentType {
+private fun mimeParseContentType(value: string): MimeContentType {
     val parameters: array<MimeHeader> = []
     var position = textFindByte(value, 59, 0, value.size)
     if (position < 0) position = value.size
@@ -335,14 +335,14 @@ fun mimeParseContentType(value: string): MimeContentType {
     MimeContentType(if (mediaType == "") "text/plain" else mediaType, parameters)
 }
 
-fun mimeParameterRaw(parameters: array<MimeHeader>, name: string): string? {
+private fun mimeParameterRaw(parameters: array<MimeHeader>, name: string): string? {
     for (parameter in parameters) {
         if (parameter.name == name) return parameter.value
     }
     null
 }
 
-fun mimePercentDecode(value: string): string {
+private fun mimePercentDecode(value: string): string {
     val buffer = byteBuffer()
     var index = 0
     while (index < value.size) {
@@ -360,7 +360,7 @@ fun mimePercentDecode(value: string): string {
 
 // A parameter, decoded: RFC 2231 `name*` and `name*0*` continuations first,
 // then a plain `name` (which may hold RFC 2047 words, as some mailers send).
-fun mimeParameter(parameters: array<MimeHeader>, name: string): string {
+private fun mimeParameter(parameters: array<MimeHeader>, name: string): string {
     var charset = ""
     var joined = ""
     var found = false
@@ -395,7 +395,7 @@ fun mimeParameter(parameters: array<MimeHeader>, name: string): string {
     if (raw == null) "" else mimeDecodeHeader(raw)
 }
 
-fun mimeEntity(name: string): int =
+private fun mimeEntity(name: string): int =
     if (name == "amp") 38 else if (name == "lt") 60 else if (name == "gt") 62
     else if (name == "quot") 34 else if (name == "apos") 39 else if (name == "nbsp") 32
     else if (name == "ndash") 8211 else if (name == "mdash") 8212
@@ -409,7 +409,7 @@ fun mimeEntity(name: string): int =
     else mimeLatin1Entity(name)
 
 // Named letters U+00C0..U+00FF (&eacute;, &Ccedil;, ...).
-fun mimeLatin1Entity(name: string): int {
+private fun mimeLatin1Entity(name: string): int {
     val names = [
         "Agrave", "Aacute", "Acirc", "Atilde", "Auml", "Aring", "AElig", "Ccedil",
         "Egrave", "Eacute", "Ecirc", "Euml", "Igrave", "Iacute", "Icirc", "Iuml",
@@ -429,7 +429,7 @@ fun mimeLatin1Entity(name: string): int {
 }
 
 // Replaces HTML character references; unknown ones are kept as written.
-fun mimeHtmlEntities(value: string): string {
+private fun mimeHtmlEntities(value: string): string {
     if (textFindByte(value, 38, 0, value.size) < 0) return value
     val buffer = byteBuffer()
     var index = 0
@@ -473,7 +473,7 @@ fun mimeHtmlEntities(value: string): string {
     buffer.toText()
 }
 
-class MimeHtmlText(
+private class MimeHtmlText(
     val buffer: ByteBuffer,
     var pendingSpace: bool,
     var newlines: int
@@ -502,7 +502,7 @@ class MimeHtmlText(
     }
 }
 
-fun mimeHtmlTagName(html: string, begin: int, end: int): string {
+private fun mimeHtmlTagName(html: string, begin: int, end: int): string {
     var index = begin + 1
     if (index < end && html[index] == 47) index = index + 1
     val start = index
@@ -512,7 +512,7 @@ fun mimeHtmlTagName(html: string, begin: int, end: int): string {
     mimeLower(html.slice(start, index))
 }
 
-fun mimeHtmlAttribute(tag: string, name: string): string {
+private fun mimeHtmlAttribute(tag: string, name: string): string {
     val lower = mimeLower(tag)
     var position = 0
     while (position < lower.size) {
@@ -538,7 +538,7 @@ fun mimeHtmlAttribute(tag: string, name: string): string {
     ""
 }
 
-fun mimeHtmlBlock(name: string): bool =
+private fun mimeHtmlBlock(name: string): bool =
     name == "p" || name == "div" || name == "tr" || name == "table" || name == "ul" ||
     name == "ol" || name == "blockquote" || name == "h1" || name == "h2" ||
     name == "h3" || name == "h4" || name == "h5" || name == "h6" || name == "hr" ||
@@ -546,7 +546,7 @@ fun mimeHtmlBlock(name: string): bool =
     name == "pre" || name == "center" || name == "dl" || name == "dt" || name == "dd"
 
 // Where "</name" (any case) starts at or after `from`, or -1.
-fun mimeClosingTag(html: string, name: string, from: int): int {
+private fun mimeClosingTag(html: string, name: string, from: int): int {
     val wanted = "</$name"
     var position = textFindSequence(html, "</", from, html.size)
     while (position >= 0 && position + wanted.size <= html.size) {
@@ -558,7 +558,7 @@ fun mimeClosingTag(html: string, name: string, from: int): int {
 
 // Readable text from HTML: no tags, scripts or styles; block elements become
 // line breaks, list items "- " lines and links "text (url)".
-fun mimeHtmlToText(html: string): string {
+private fun mimeHtmlToText(html: string): string {
     val output = MimeHtmlText(byteBuffer(), false, 0)
     var href = ""
     var linkStart = 0
@@ -610,7 +610,7 @@ fun mimeHtmlToText(html: string): string {
     output.buffer.toText()
 }
 
-fun mimeLineFeeds(value: string): string {
+private fun mimeLineFeeds(value: string): string {
     if (textFindByte(value, 13, 0, value.size) < 0) return value
     val buffer = byteBuffer()
     var index = 0
@@ -628,13 +628,13 @@ fun mimeLineFeeds(value: string): string {
     buffer.toText()
 }
 
-fun mimeTransferDecode(body: string, encoding: string): string =
+private fun mimeTransferDecode(body: string, encoding: string): string =
     if (encoding == "base64") mimeBase64Decode(body)
     else if (encoding == "quoted-printable") mimeQuotedPrintableDecode(body)
     else body
 
 // The offset just past "--boundary" at a line start at or after `from`, or -1.
-fun mimeDelimiter(raw: string, boundary: string, from: int, end: int): int {
+private fun mimeDelimiter(raw: string, boundary: string, from: int, end: int): int {
     val marker = "--$boundary"
     var position = from
     while (position < end) {
@@ -654,13 +654,13 @@ fun mimeDelimiter(raw: string, boundary: string, from: int, end: int): int {
 }
 
 // The Content-ID header's id without whitespace and the angle brackets.
-fun mimeContentId(value: string): string {
+private fun mimeContentId(value: string): string {
     var id = mimeTrim(value)
     if (id.size >= 2 && id[0] == 60 && id[id.size - 1] == 62) id = id.slice(1, id.size - 1)
     id
 }
 
-fun mimePart(
+private fun mimePart(
     raw: string,
     begin: int,
     end: int,
@@ -745,7 +745,7 @@ fun mimePart(
 }
 
 // The first `maximum` bytes of UTF-8 `value`, not splitting a character.
-fun mimeUtf8Prefix(value: string, maximum: int): string {
+private fun mimeUtf8Prefix(value: string, maximum: int): string {
     if (value.size <= maximum) return value
     var end = maximum
     while (end > 0 && value[end] >= 128 && value[end] < 192) end = end - 1
@@ -762,7 +762,7 @@ fun mimeParse(raw: string): MimeMessage = mimeParseCollecting(raw, false, 0, 0)
 fun mimeParseWithContent(raw: string, maximumBytes: int, maximumTotal: int): MimeMessage =
     mimeParseCollecting(raw, true, maximumBytes, maximumTotal)
 
-fun mimeParseCollecting(raw: string, withContent: bool, maximumBytes: int, maximumTotal: int): MimeMessage {
+private fun mimeParseCollecting(raw: string, withContent: bool, maximumBytes: int, maximumTotal: int): MimeMessage {
     val bodyBegin = mimeBodyBegin(raw, 0, raw.size)
     val headers = mimeParseHeaders(raw, 0, bodyBegin)
     var collector = MimeCollector([], 0, withContent, maximumBytes, maximumTotal)
