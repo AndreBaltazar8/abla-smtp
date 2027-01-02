@@ -361,6 +361,7 @@ private fun mimePercentDecode(value: string): string {
 // A parameter, decoded: RFC 2231 `name*` and `name*0*` continuations first,
 // then a plain `name` (which may hold RFC 2047 words, as some mailers send).
 private fun mimeParameter(parameters: array<MimeHeader>, name: string): string {
+    if (parameters.size == 0) return ""
     var charset = ""
     var joined = ""
     var found = false
