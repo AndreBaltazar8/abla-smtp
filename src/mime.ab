@@ -59,12 +59,6 @@ private val mimeMaximumText = 1048576
 private fun mimeWhitespace(value: int): bool =
     value == 32 || value == 9 || value == 13 || value == 10
 
-private fun mimeHexValue(value: int): int =
-    if (value >= 48 && value <= 57) value - 48
-    else if (value >= 65 && value <= 70) value - 55
-    else if (value >= 97 && value <= 102) value - 87
-    else -1
-
 fun mimeTrim(value: string): string {
     var begin = 0
     var end = value.size
@@ -136,9 +130,9 @@ fun mimeQuotedPrintableDecode(value: string, header: bool = false): string {
             if (next < value.size && value[next] == 13) next = next + 1
             if (next < value.size && value[next] == 10) {
                 index = next + 1
-            } else if (index + 2 < value.size && mimeHexValue(value[index + 1]) >= 0 &&
-                mimeHexValue(value[index + 2]) >= 0) {
-                buffer.appendByteValue(mimeHexValue(value[index + 1]) * 16 + mimeHexValue(value[index + 2]))
+            } else if (index + 2 < value.size && asciiHexValue(value[index + 1]) >= 0 &&
+                asciiHexValue(value[index + 2]) >= 0) {
+                buffer.appendByteValue(asciiHexValue(value[index + 1]) * 16 + asciiHexValue(value[index + 2]))
                 index = index + 3
             } else {
                 buffer.appendByteValue(byte)
@@ -162,8 +156,7 @@ fun mimeQuotedPrintableDecode(value: string, header: bool = false): string {
 }
 
 private fun mimeBase64Character(value: int): bool =
-    (value >= 65 && value <= 90) || (value >= 97 && value <= 122) ||
-    (value >= 48 && value <= 57) || value == 43 || value == 47
+    asciiIsAlphanumeric(value) || value == 43 || value == 47
 
 // Base64 that ignores line breaks and other noise, and tolerates missing padding.
 fun mimeBase64Decode(value: string): string {
@@ -347,8 +340,8 @@ private fun mimePercentDecode(value: string): string {
     var index = 0
     while (index < value.size) {
         if (value[index] == 37 && index + 2 < value.size &&
-            mimeHexValue(value[index + 1]) >= 0 && mimeHexValue(value[index + 2]) >= 0) {
-            buffer.appendByteValue(mimeHexValue(value[index + 1]) * 16 + mimeHexValue(value[index + 2]))
+            asciiHexValue(value[index + 1]) >= 0 && asciiHexValue(value[index + 2]) >= 0) {
+            buffer.appendByteValue(asciiHexValue(value[index + 1]) * 16 + asciiHexValue(value[index + 2]))
             index = index + 3
         } else {
             buffer.appendByteValue(value[index])
@@ -453,7 +446,7 @@ private fun mimeHtmlEntities(value: string): string {
                     var number = 0
                     var valid = digit < name.size
                     while (valid && digit < name.size) {
-                        val part = mimeHexValue(name[digit])
+                        val part = asciiHexValue(name[digit])
                         valid = part >= 0 && (hex || part < 10) && number < 1114112
                         number = number * (if (hex) 16 else 10) + part
                         digit = digit + 1
@@ -507,8 +500,7 @@ private fun mimeHtmlTagName(html: string, begin: int, end: int): string {
     var index = begin + 1
     if (index < end && html[index] == 47) index = index + 1
     val start = index
-    while (index < end && ((html[index] >= 65 && html[index] <= 90) ||
-        (html[index] >= 97 && html[index] <= 122) || (html[index] >= 48 && html[index] <= 57)))
+    while (index < end && asciiIsAlphanumeric(html[index]))
         index = index + 1
     mimeLower(html.slice(start, index))
 }

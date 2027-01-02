@@ -1,3 +1,4 @@
+import "abla/array"
 import "abla/crypto"
 import "abla/bytes"
 import "abla/tls/pure"
@@ -209,8 +210,8 @@ private fun smtpAddressList(addresses: array<string>): string {
 // The envelope recipients: To, the extra To addresses and Cc.
 fun smtpRecipients(message: SmtpMessage): array<string> {
     val recipients: array<string> = [message.toAddress]
-    for (address in message.extraTo) recipients.append(address)
-    for (address in message.cc) recipients.append(address)
+    recipients.appendAll(message.extraTo)
+    recipients.appendAll(message.cc)
     recipients
 }
 
@@ -252,7 +253,7 @@ fun smtpRenderMessage(message: SmtpMessage): string {
     "$result--$boundary--\r\n"
 }
 
-fun smtpDigit(value: int): bool = value >= 48 && value <= 57
+fun smtpDigit(value: int): bool = asciiIsDigit(value)
 
 fun smtpParseReply(contents: string): SmtpReply {
     var complete = false

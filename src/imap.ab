@@ -1,5 +1,6 @@
 export import "smtp.ab"
 export import "mime.ab"
+import "abla/array"
 import "abla/text"
 import "abla/tls/pure"
 import "abla/bytes"
@@ -24,15 +25,7 @@ class ImapActionResult(
     val error: string
 )
 
-fun imapContains(value: string, wanted: string): bool {
-    var found = false
-    var index = 0
-    while (!found && index + wanted.size <= value.size) {
-        if (value.slice(index, index + wanted.size) == wanted) found = true
-        index = index + 1
-    }
-    found
-}
+fun imapContains(value: string, wanted: string): bool = value.contains(wanted)
 
 fun imapSafeCredential(value: string): bool =
     value.size > 0 && value.size <= 1024 && !smtpContainsNewline(value)
@@ -52,11 +45,11 @@ fun imapTaggedComplete(value: string, tag: string): bool =
     imapContains(value, "\r\n$tag OK ") ||
     imapContains(value, "\r\n$tag NO ") ||
     imapContains(value, "\r\n$tag BAD ") ||
-    (value.size >= tag.size + 4 && value.slice(0, tag.size + 4) == "$tag OK ")
+    value.startsWith("$tag OK ")
 
 fun imapTaggedOkay(value: string, tag: string): bool =
     imapContains(value, "\r\n$tag OK ") ||
-    (value.size >= tag.size + 4 && value.slice(0, tag.size + 4) == "$tag OK ")
+    value.startsWith("$tag OK ")
 
 fun imapReadTagged(
     var connection: TlsConnection,
@@ -594,7 +587,7 @@ fun imapSearchUids(text: string): array<int> {
 
 fun imapSortInts(values: array<int>): array<int> {
     val sorted: array<int> = []
-    for (value in values) sorted.append(value)
+    sorted.appendAll(values)
     val scratch: array<int> = []
     var width = 1
     while (width < sorted.size) {
@@ -836,8 +829,7 @@ fun imapSetSeen(
         // STORE succeeds silently for a UID that doesn't exist.
         val searched = imapRun(connection, "A003", "UID SEARCH UID $uid")
         val target = imapAsciiDigits(uid, 0, uid.size)
-        var exists = false
-        for (found in imapSearchUids(searched.contents)) if (found == target) exists = true
+        val exists = imapSearchUids(searched.contents).contains(target)
         if (!imapOkay(searched)) error = "search failed"
         else if (!exists) error = "message not found"
         else {
@@ -869,8 +861,7 @@ fun imapMoveMessage(
     if (error == "") {
         val target = imapAsciiDigits(uid, 0, uid.size)
         val searched = imapRun(connection, "A003", "UID SEARCH UID $uid")
-        var exists = false
-        for (found in imapSearchUids(searched.contents)) if (found == target) exists = true
+        val exists = imapSearchUids(searched.contents).contains(target)
         if (!imapOkay(searched)) error = "search failed"
         else if (!exists) error = "message not found"
         else {
